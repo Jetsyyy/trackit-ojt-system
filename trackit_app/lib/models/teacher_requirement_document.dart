@@ -16,6 +16,10 @@ class TeacherRequirementDocument {
   final DateTime? reviewedAt;
   final String? remarks;
 
+  /// Optional documents (e.g. the Application Form) never hold up a stage
+  /// and are left out of the progress counts.
+  final bool optional;
+
   const TeacherRequirementDocument({
     required this.id,
     this.submissionId,
@@ -27,6 +31,7 @@ class TeacherRequirementDocument {
     this.submittedAt,
     this.reviewedAt,
     this.remarks,
+    this.optional = false,
   });
 
   bool get canReview => submissionId != null && status == RequirementDocStatus.submitted;
@@ -35,8 +40,8 @@ class TeacherRequirementDocument {
     return TeacherRequirementDocument(
       id: json['id'].toString(),
       submissionId: json['submissionId']?.toString(),
-      // Optional documents (e.g. the Application Form) never hold up a stage.
       name: json['optional'] == true ? '${json['name']} (Optional)' : json['name'] as String,
+      optional: json['optional'] == true,
       description: json['description'] as String? ?? '',
       status: RequirementDocStatus.values.firstWhere(
         (s) => s.name == json['status'],

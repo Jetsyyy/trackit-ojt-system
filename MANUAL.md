@@ -331,6 +331,10 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
   (Final Details) is submitted, and the student's **Scheduled / Additional
   Requirements** (OJT office ones show "From the OJT office · due …" and
   "submitted late" when late).
+- **Preview**: **View** on any submitted file opens it inside TrackIT. PDFs
+  and images are shown with **Download** and **Print** buttons; Word files
+  can't be shown by a browser, so they get a notice and **Download**. (On
+  the Android app, files open in the phone's own viewer.)
 - **Notification / Profile**: notices, announcements, account settings.
 
 ### 4.8 Admin Module (web)

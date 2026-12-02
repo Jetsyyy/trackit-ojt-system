@@ -136,7 +136,7 @@ class _TeacherRequirementReviewScreenState
                               _OfficialTab(
                                 phases: data.phases,
                                 summary: _bucketOf(
-                                  data.phases.expand((p) => p.documents).map((d) => d.status).toList(),
+                                  data.phases.expand((p) => p.documents).where((d) => !d.optional).map((d) => d.status).toList(),
                                 ),
                                 onDecision: _reviewOfficial,
                               ),

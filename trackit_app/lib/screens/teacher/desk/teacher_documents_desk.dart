@@ -13,7 +13,7 @@ import '../../../services/api_client.dart';
 import '../../../services/teacher_classes_service.dart';
 import '../../../services/teacher_requirements_service.dart';
 import '../../../services/teacher_weekly_reports_service.dart';
-import '../../../utils/attachment_launcher.dart';
+import '../../../widgets/common/document_preview_dialog.dart';
 import '../../../widgets/common/desk_ui.dart';
 
 /// Desktop Documents pages (instructor mockups): Requirements and Weekly
@@ -22,14 +22,10 @@ import '../../../widgets/common/desk_ui.dart';
 
 // ---------------------------------------------------------------- shared
 
-Future<void> _openFile(BuildContext context, String? url) async {
+// Preview with Download and Print (see document_preview_dialog.dart).
+Future<void> _openFile(BuildContext context, String? url, String? fileName) async {
   if (url == null) return;
-  final opened = await openAttachment(ApiClient.resolveUrl(url));
-  if (!opened && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Could not open that file.')),
-    );
-  }
+  await showDocumentPreview(context, url: url, fileName: fileName);
 }
 
 void _showError(BuildContext context, Object error, String fallback) {
@@ -474,7 +470,8 @@ class _TeacherRequirementsDeskState extends State<TeacherRequirementsDesk> {
 
   List<Widget> _officialContent(TeacherStudentRequirements detail) {
     final phases = detail.phases;
-    final docs = [for (final p in phases) ...p.documents];
+    // Optional documents (e.g. the Application Form) don't count toward progress.
+    final docs = [for (final p in phases) ...p.documents.where((d) => !d.optional)];
     final completed = docs.where((d) => d.status == RequirementDocStatus.approved).length;
     final needsReview = docs.where((d) => d.status == RequirementDocStatus.submitted).length;
     final pending = docs.length - completed - needsReview;
@@ -510,7 +507,7 @@ class _TeacherRequirementsDeskState extends State<TeacherRequirementsDesk> {
                 status: d.status,
                 fileName: d.uploadedFileName,
                 remarks: d.remarks,
-                onView: d.uploadedFileUrl == null ? null : () => _openFile(context, d.uploadedFileUrl),
+                onView: d.uploadedFileUrl == null ? null : () => _openFile(context, d.uploadedFileUrl, d.uploadedFileName),
                 onApprove: d.submissionId != null && d.status == RequirementDocStatus.submitted
                     ? () => _review(d.submissionId!, approve: true, custom: false)
                     : null,
@@ -558,7 +555,7 @@ class _TeacherRequirementsDeskState extends State<TeacherRequirementsDesk> {
           status: d.status,
           fileName: d.uploadedFileName,
           remarks: d.remarks,
-          onView: d.uploadedFileUrl == null ? null : () => _openFile(context, d.uploadedFileUrl),
+          onView: d.uploadedFileUrl == null ? null : () => _openFile(context, d.uploadedFileUrl, d.uploadedFileName),
           onApprove: d.canReview ? () => _review(d.submissionId!, approve: true, custom: true) : null,
           onReupload: d.submissionId != null &&
                   (d.status == RequirementDocStatus.submitted || d.status == RequirementDocStatus.approved)
@@ -1234,7 +1231,7 @@ class _WeekFiles extends StatelessWidget {
                       color: const Color(0xFFDCE6F2),
                       borderRadius: BorderRadius.circular(4),
                       child: InkWell(
-                        onTap: () => _openFile(context, f.url),
+                        onTap: () => _openFile(context, f.url, f.fileName),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           child: Row(

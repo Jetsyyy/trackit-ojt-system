@@ -6,7 +6,7 @@ import '../../services/api_client.dart';
 import '../../services/teacher_weekly_reports_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/attachment_kind.dart';
-import '../../utils/attachment_launcher.dart';
+import '../../widgets/common/document_preview_dialog.dart';
 import '../../widgets/common/back_nav_header.dart';
 import '../../widgets/common/empty_state_view.dart';
 import '../../widgets/common/skeleton_list_tile.dart';
@@ -489,14 +489,7 @@ class _FileChip extends StatelessWidget {
       tooltip: 'Open ${file.fileName}',
       onPressed: url == null
           ? null
-          : () async {
-              final opened = await openAttachment(ApiClient.resolveUrl(url));
-              if (!opened && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Could not open this file.')),
-                );
-              }
-            },
+          : () => showDocumentPreview(context, url: url, fileName: file.fileName),
     );
   }
 }

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/ojt_requirement_doc.dart';
-import '../../services/api_client.dart';
 import '../../utils/app_colors.dart';
-import '../../utils/attachment_launcher.dart';
+import '../common/document_preview_dialog.dart';
 import '../common/status_badge.dart';
 
 /// A single document as the reviewing instructor sees it: status, the
@@ -48,15 +47,7 @@ class TeacherRequirementDocReviewTile extends StatelessWidget {
   Future<void> _viewFile(BuildContext context) async {
     final url = uploadedFileUrl;
     if (url == null) return;
-    final opened = await openAttachment(ApiClient.resolveUrl(url));
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open that file.'),
-          backgroundColor: AppColors.statRedIcon,
-        ),
-      );
-    }
+    await showDocumentPreview(context, url: url, fileName: uploadedFileName);
   }
 
   Future<void> _requestReupload(BuildContext context) async {
