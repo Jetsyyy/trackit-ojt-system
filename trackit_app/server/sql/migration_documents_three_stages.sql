@@ -80,7 +80,7 @@ BEGIN
   UPDATE ojt_requirement_templates
      SET name = 'Registration Form', phase_id = p2, sort_order = 7, issued_by = 'Registrar',
          has_template = false, template_url = NULL, template_name = NULL,
-         description = 'Proof of enrollment, issued by the Registrar'
+         description = 'Proof of enrollment for the current term'
    WHERE phase_id = p3 AND retired_at IS NULL AND name IN ('Enrollment Form', 'Registration Form');
 
   -- Everything else left in the old Stage 3 (the notarized documents and

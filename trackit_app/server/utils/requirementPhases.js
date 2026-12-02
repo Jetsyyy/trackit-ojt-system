@@ -58,7 +58,9 @@ function buildPhases({ phases, templates, submissionsByTemplate, companyConfirme
     if (!previousCompleted) status = 'locked';
     else if (phase.fulfilled) status = 'completed';
     else status = 'inProgress';
-    previousCompleted = phase.fulfilled;
+    // A locked stage keeps every later stage locked, even when its own
+    // documents happen to be done already.
+    previousCompleted = status === 'completed';
     return { ...phase, status };
   });
 }
