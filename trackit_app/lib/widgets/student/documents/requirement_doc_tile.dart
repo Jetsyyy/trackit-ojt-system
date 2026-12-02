@@ -84,7 +84,10 @@ class RequirementDocTile extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(d.name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
+                            Text(
+                              d.optional ? '${d.name} (Optional)' : d.name,
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500),
+                            ),
                             Text(
                               officeIssued ? '${d.description.isEmpty ? '' : '${d.description} · '}From the ${d.issuedBy}' : d.description,
                               style: const TextStyle(fontSize: 11, color: StudentColors.muted),

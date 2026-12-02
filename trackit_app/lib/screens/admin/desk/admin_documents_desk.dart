@@ -27,10 +27,10 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
   List<AdminRequirementPhase> _phases = [];
   bool _loading = true;
   int? _selectedId;
-  // Stage 4 (Final Details) panel, selected from the list instead of a document.
+  // Stage 3 (Final Details) panel, selected from the list instead of a document.
   int? _stageId;
   bool _busy = false;
-  // Stage requirements (the four stages) or Scheduled Requirements
+  // Stage requirements (the three stages) or Scheduled Requirements
   // (evaluation forms etc. with a due date and time).
   bool _scheduledTab = false;
 
@@ -112,6 +112,7 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
         issuedBy: result.issuedBy,
         copiesRequired: result.copies,
         uploadRequired: result.uploadRequired,
+        optional: result.optional,
       );
       if (id != null) {
         _selectedId = id;
@@ -145,6 +146,7 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
         copiesRequired: result.copies,
         phaseId: result.phaseId != r.phaseId ? result.phaseId : null,
         uploadRequired: result.uploadRequired,
+        optional: result.optional,
       );
       if (result.file != null) {
         await _service.uploadTemplate(
@@ -360,7 +362,7 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
                           TextSpan(
                             style: TextStyle(fontSize: 9.5, color: sub),
                             children: [
-                              TextSpan(text: r.uploadRequired ? '$copies · ' : 'Download only · '),
+                              TextSpan(text: !r.uploadRequired ? 'Download only · ' : r.optional ? 'Optional · ' : '$copies · '),
                               r.templateName != null
                                   ? const TextSpan(text: 'Template uploaded')
                                   : TextSpan(
@@ -443,6 +445,7 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
                             DeskStatusChip(label: _stageLabel(phase), tone: DeskChipTone.red),
                             if (office) const _LockedChip(),
                             if (!r.uploadRequired) const DeskStatusChip(label: 'Download only', tone: DeskChipTone.yellow),
+                            if (r.uploadRequired && r.optional) const DeskStatusChip(label: 'Optional', tone: DeskChipTone.yellow),
                           ],
                         ),
                       ],
@@ -672,7 +675,7 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
     );
   }
 
-  // ------------------------------------------------- Stage 4 (Final Details)
+  // ------------------------------------------------- Stage 3 (Final Details)
 
   Widget _stageItem(AdminRequirementPhase p) {
     final selected = p.id == _stageId;
@@ -834,7 +837,7 @@ class _AdminDocumentsDeskState extends State<AdminDocumentsDesk> {
                       Transform.translate(
                         offset: const Offset(0, -10),
                         child: const Text(
-                          'Their OJT Final Information form, once Stages 1-3 are complete.',
+                          'Their OJT Final Information form, once the earlier stages are complete.',
                           style: TextStyle(fontSize: 11, color: DeskColors.muted),
                         ),
                       ),
@@ -1035,6 +1038,7 @@ class _RequirementForm {
   final String? issuedBy;
   final PickedFile? file;
   final bool uploadRequired;
+  final bool optional;
 
   const _RequirementForm({
     required this.name,
@@ -1044,6 +1048,7 @@ class _RequirementForm {
     required this.issuedBy,
     required this.file,
     required this.uploadRequired,
+    required this.optional,
   });
 }
 
@@ -1066,6 +1071,7 @@ class _RequirementDialogState extends State<_RequirementDialog> {
   late int? _phaseId = widget.existing?.phaseId ?? widget.initialPhaseId ?? widget.phases.firstOrNull?.id;
   late int _copies = widget.existing?.copiesRequired ?? 1;
   late bool _uploadRequired = widget.existing?.uploadRequired ?? true;
+  late bool _optional = widget.existing?.optional ?? false;
   PickedFile? _file;
   String? _error;
 
@@ -1212,6 +1218,22 @@ class _RequirementDialogState extends State<_RequirementDialog> {
                   style: const TextStyle(fontSize: 11, color: DeskColors.muted),
                 ),
               ),
+              // Optional documents (e.g. the Application Form in Stage 1).
+              if (_uploadRequired)
+                SwitchListTile(
+                  value: _optional,
+                  onChanged: (v) => setState(() => _optional = v),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  activeThumbColor: DeskColors.maroon,
+                  title: const Text('Optional', style: label),
+                  subtitle: Text(
+                    _optional
+                        ? 'Students may upload it, but the stage can be completed without it.'
+                        : 'Required: the stage is complete only once it is uploaded.',
+                    style: const TextStyle(fontSize: 11, color: DeskColors.muted),
+                  ),
+                ),
               const SizedBox(height: 8),
               const Text.rich(
                 TextSpan(
@@ -1326,6 +1348,7 @@ class _RequirementDialogState extends State<_RequirementDialog> {
                           issuedBy: _office.text.trim().isEmpty ? null : _office.text.trim(),
                           file: _file,
                           uploadRequired: _uploadRequired,
+                          optional: _uploadRequired && _optional,
                         ),
                       );
                     },

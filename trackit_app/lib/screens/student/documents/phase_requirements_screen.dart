@@ -15,7 +15,7 @@ import '../../../widgets/student/student_ui.dart';
 
 /// One requirement stage (System Revision 2, Figma "OJT Requirements"):
 /// the stage card, "OJT Documents" and the document cards with Download
-/// Template / Upload. Stage 4 (Final Details) is the information form, not
+/// Template / Upload. Stage 3 (Final Details) is the information form, not
 /// this screen.
 class PhaseRequirementsScreen extends StatefulWidget {
   final String phaseId;

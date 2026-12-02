@@ -53,6 +53,9 @@ class _AuthGateState extends State<AuthGate> {
       // Logged in without "Remember me" in an earlier browser/app session.
       await _authService.logout();
       await _instructorAuthService.logout();
+      // With the stored admin token, so the server records the logout in
+      // the admin's login history.
+      await _adminAuthService.loadStoredToken();
       await _adminAuthService.logout();
     }
     // A saved session only reopens in its own portal: a student session is

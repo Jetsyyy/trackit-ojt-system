@@ -19,7 +19,7 @@ class AccountFinalizationScreen extends StatefulWidget {
   final StudentProfileService service;
   final StudentProfile profile;
 
-  /// When opened as Stage 4 (Final Details) of OJT Requirements: shows
+  /// When opened as Stage 3 (Final Details) of OJT Requirements: shows
   /// the usual Return header and the stage card above the form (Figma).
   final OjtRequirementPhase? stage;
 

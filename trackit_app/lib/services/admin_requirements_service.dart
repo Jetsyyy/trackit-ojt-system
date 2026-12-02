@@ -17,6 +17,10 @@ class AdminRequirement {
   /// download the template, there's nothing to upload.
   final bool uploadRequired;
 
+  /// True: students may upload it, but it never holds up the stage (e.g.
+  /// the Application Form in Stage 1).
+  final bool optional;
+
   /// How many student submissions already use it; a used requirement
   /// can't be deleted.
   final int submissionCount;
@@ -35,6 +39,7 @@ class AdminRequirement {
     this.templateUrl,
     this.templateName,
     this.uploadRequired = true,
+    this.optional = false,
     required this.submissionCount,
     this.copiesRequired = 1,
     this.updatedAt,
@@ -53,6 +58,7 @@ class AdminRequirement {
       templateUrl: json['templateUrl'] as String?,
       templateName: json['templateName'] as String?,
       uploadRequired: json['uploadRequired'] as bool? ?? true,
+      optional: json['optional'] as bool? ?? false,
       submissionCount: json['submissionCount'] as int? ?? 0,
       copiesRequired: json['copiesRequired'] as int? ?? 1,
       updatedAt: json['updatedAt'] != null ? DateTime.parse(json['updatedAt'] as String) : null,
@@ -71,7 +77,7 @@ class AdminRequirementPhase {
   final String description;
   final List<AdminRequirement> requirements;
 
-  /// 'final_details' for Stage 4: the student's final company and
+  /// 'final_details' for Stage 3 (Final Details): the student's final company and
   /// supervisor information form, which has no documents.
   final String kind;
 
@@ -107,7 +113,7 @@ class AdminRequirementsService {
 
   AdminRequirementsService(this.client);
 
-  /// Stage 4 (Final Details): approved students in the active academic
+  /// Stage 3 (Final Details): approved students in the active academic
   /// year who submitted their final details, from the last [getPhases].
   ({String? academicYear, int submitted, int total})? finalDetails;
 
@@ -134,6 +140,7 @@ class AdminRequirementsService {
     String? issuedBy,
     int copiesRequired = 1,
     bool uploadRequired = true,
+    bool optional = false,
   }) async {
     final response = await client.post(
       '/api/admin/requirements',
@@ -144,6 +151,7 @@ class AdminRequirementsService {
         'issuedBy': issuedBy,
         'copiesRequired': copiesRequired,
         'uploadRequired': uploadRequired,
+        'optional': optional,
       },
     );
     return (response['requirement'] as Map<String, dynamic>?)?['id'] as int?;
@@ -157,6 +165,7 @@ class AdminRequirementsService {
     int? copiesRequired,
     int? phaseId,
     bool? uploadRequired,
+    bool? optional,
   }) async {
     await client.patch(
       '/api/admin/requirements/$id',
@@ -166,6 +175,7 @@ class AdminRequirementsService {
         'issuedBy': issuedBy ?? '',
         if (copiesRequired != null) 'copiesRequired': copiesRequired,
         if (uploadRequired != null) 'uploadRequired': uploadRequired,
+        if (optional != null) 'optional': optional,
         if (phaseId != null) 'phaseId': phaseId,
       },
     );

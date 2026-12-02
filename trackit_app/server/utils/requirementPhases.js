@@ -1,16 +1,18 @@
-// The four OJT requirement stages, shared by the student and instructor
-// views so both agree on what "done" means (System Revision 2):
+// The OJT requirement stages, shared by the student and instructor views
+// so both agree on what "done" means (System Revisions 2 and 3):
 // - retired documents (no longer on the official list) are left out;
-// - "download only" documents (upload_required = false, e.g. MOU / MOA in
-//   Stage 2) are shown but never block a stage;
-// - a 'final_details' stage (Stage 4) has no documents: it is done once
+// - "download only" documents (upload_required = false) are shown but
+//   never block a stage;
+// - "optional" documents (e.g. the Application Form in Stage 1) can be
+//   uploaded but never block a stage either;
+// - a 'final_details' stage (the last stage) has no documents: it is done once
 //   the student has submitted their final company and supervisor details.
 const pool = require('../db');
 
 // Templates still on the list (not retired).
 const ACTIVE_TEMPLATES = 'retired_at IS NULL';
 // Templates a student must actually upload.
-const REQUIRED_TEMPLATES = 'retired_at IS NULL AND upload_required';
+const REQUIRED_TEMPLATES = 'retired_at IS NULL AND upload_required AND NOT optional';
 
 async function loadPhasesAndTemplates(db = pool) {
   const [phases, templates] = await Promise.all([
@@ -33,8 +35,9 @@ function buildPhases({ phases, templates, submissionsByTemplate, companyConfirme
       .map((t) => ({
         ...toDocument(t, submissionsByTemplate.get(String(t.id)) || submissionsByTemplate.get(t.id)),
         uploadRequired: t.upload_required !== false,
+        optional: t.optional === true,
       }));
-    const docsDone = documents.every((d) => !d.uploadRequired || isDone(d.status));
+    const docsDone = documents.every((d) => !d.uploadRequired || d.optional || isDone(d.status));
     const fulfilled = kind === 'final_details' ? docsDone && Boolean(companyConfirmed) : docsDone;
     return {
       id: phase.id,

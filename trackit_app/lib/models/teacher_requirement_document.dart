@@ -35,7 +35,8 @@ class TeacherRequirementDocument {
     return TeacherRequirementDocument(
       id: json['id'].toString(),
       submissionId: json['submissionId']?.toString(),
-      name: json['name'] as String,
+      // Optional documents (e.g. the Application Form) never hold up a stage.
+      name: json['optional'] == true ? '${json['name']} (Optional)' : json['name'] as String,
       description: json['description'] as String? ?? '',
       status: RequirementDocStatus.values.firstWhere(
         (s) => s.name == json['status'],

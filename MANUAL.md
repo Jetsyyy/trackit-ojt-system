@@ -99,7 +99,7 @@ trackit-ojt-system/
 ```
 
 Other useful places: `server/utils/storage.js` (file storage),
-`server/utils/requirementPhases.js` (the four stages, shared by student and
+`server/utils/requirementPhases.js` (the three stages, shared by student and
 instructor), `server/utils/scheduledRequirements.js` (scheduled
 requirements and reminders), `server/scripts/` (backup and one-time
 scripts), `lib/utils/app_portal.dart` (Student vs Staff portal) and
@@ -166,6 +166,7 @@ The same variables go in Vercel → Project → Settings → Environment Variabl
 31. `migration_password_resets.sql` (Student Forgot Password: reset requests and the change-on-next-sign-in flag)
 32. `migration_documents_revision.sql` (System Revision 2: the official document list per stage, "download only" documents like MOU / MOA, Stage 4 Final Details form; old documents retired, their submissions kept)
 33. `migration_scheduled_requirements.sql` (Scheduled Requirements: the admin posts requirements like the Supervisor Evaluation Form per period with a due date and time for every student of an academic year; notifications when posted and the day before; late uploads flagged)
+34. `migration_documents_three_stages.sql` (System Revision 3: three stages only. The Internship Docs stage is removed: Psychological Certificate, Medical Certificate and Registration Form move to Stage 2, the notarized documents are retired, Final Details becomes Stage 3, and the Application Form is **optional**. Students' submissions are kept)
 
 All migrations are non-destructive (`ADD COLUMN IF NOT EXISTS`, etc.) and
 safe to re-run. Migrations 4 and 12 belong to the retired clock in/out
@@ -208,7 +209,8 @@ flutter run -d chrome
   new password right after signing in with it.
 - JWT issued on login, stored via `flutter_secure_storage`, sent with every
   API request. "Remember me" keeps the session; otherwise it ends when the
-  browser/app closes.
+  browser/app closes. **Admin sessions always end when the browser tab is
+  closed** (security), whatever "Remember me" says.
 - **Loading screen:** on opening, the TrackIT logo pops in and the school
   name rises into place on maroon, then it fades into the login page (or
   the signed-in home). The website shows the same screen while the app
@@ -260,30 +262,31 @@ Submissions** and **Scheduled Requirements**.
 **HTE Directory** — partner companies maintained by the Admin (name,
 industry, address). Supervisor contact persons are not shown to students.
 
-**OJT Requirements** — four stages, done in order (each unlocks when the
-previous one is complete). The list (System Revision 2, from Ma'am Ellen /
-the Figma) is managed by the Admin:
+**OJT Requirements** — three stages, done in order (each unlocks when the
+previous one is complete). The list (System Revision 3, from Ma'am Ellen)
+is managed by the Admin:
 
 | Stage | Documents |
 |---|---|
-| 1 Pre-Application | Pre-Application Form (template), Curriculum Vitae, Application Letter |
-| 2 Requirements | Endorsement Letter (template), Acceptance Letter (template), MOU / MOA (**download only**), Parental Consent |
-| 3 Internship Docs | Enrollment Form (from the Library), Medical Certificate (from the Clinic), Psychological Certificate, Notarized MOU/MOA, Notarized Parental Consent |
-| 4 Final Details | No documents: the **OJT Final Information** form |
+| 1 Pre-Application | Pre-Application Form (template), Application Form (**optional**), Curriculum Vitae (template) |
+| 2 Requirements | Endorsement Letter, Acceptance Letter, MOU (**download only**), Parental Consent, Psychological Certificate (templates), Medical Certificate (from the Clinic), Registration Form (from the Registrar) |
+| 3 Final Details | No documents: the **OJT Final Information** form |
 
 Each document card has **Download Template** (when the Admin uploaded one)
 and **Upload / Re-upload**, its status (Pending for Verification /
 Approved / Re-upload with the instructor's note). **Download only**
-documents (MOU / MOA) have no upload and never hold up a stage. Documents
+documents (MOU) have no upload and never hold up a stage. **Optional**
+documents (Application Form) show "(Optional)": students may upload them,
+but the stage is complete without them. Documents
 **issued by an office** (Clinic, Library) have no template: students upload
 the actual issued document.
 
-**Stage 4 — Final Details** opens the **OJT Final Information** form:
+**Stage 3 — Final Details** opens the **OJT Final Information** form:
 student name (with extension), company name and industry, company address
 (province, city, barangay, street), OJT start date, and supervisor name and
 contact. It is **entered once**; afterwards only the supervisor can be
 updated. The company is added to the HTE Directory automatically if it isn't
-there yet. Stage 4 is complete once the form is submitted.
+there yet. Stage 3 is complete once the form is submitted.
 
 **Scheduled Requirements** — requirements with a deadline: the ones the
 OJT office schedules for everyone (e.g. the **Supervisor Evaluation Form**
@@ -302,7 +305,7 @@ are accepted but marked late.
 ### 4.6 Profile Tab
 - Compact header; editable avatar (camera or gallery upload).
 - Adviser / Company / Supervisor rows (Company and Supervisor come from the
-  Stage 4 Final Details form).
+  Stage 3 Final Details form).
 - **Help Center**: FAQs, guides, policies (static content, DB-backed).
 - **Settings**: account info, **Change Password** (with the password
   guide), logout.
@@ -324,7 +327,7 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
   (summary table plus each student's weekly log).
 - **Document**: **Weekly DTR & AR Review** (open the files, approve the
   claimed hours, or return the week with remarks) and **OJT Requirements**
-  review by student: the upload documents of Stages 1–3, whether Stage 4
+  review by student: the upload documents of Stages 1–2, whether Stage 3
   (Final Details) is submitted, and the student's **Scheduled / Additional
   Requirements** (OJT office ones show "From the OJT office · due …" and
   "submitted late" when late).
@@ -332,7 +335,7 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
 
 ### 4.8 Admin Module (web)
 - **Dashboard**: totals for the selected academic year, OJT completion
-  (donut), HTE industries and student locations.
+  (donut), HTE industries and **Student Deployment Locations**.
 - **Faculty** (Instructors & Sections): instructor requests (approve and
   assign sections, or decline), single-use registration codes, sections
   (one per program + section + academic year) and the faculty list.
@@ -340,9 +343,10 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
   - **Stage Requirements** — the only place the stage list is managed: add,
     edit, reorder, move between stages, upload/replace templates, set the
     photocopies required, the issuing office and **"Students upload this
-    document"** (off = download only). Office-issued documents show
+    document"** (off = download only) and **Optional** (students may
+    upload it, but it never holds up the stage). Office-issued documents show
     **Locked** ("Managed by the Clinic / Library"), with editing in the ⋮
-    menu. **Stage 4 · Final Details** opens a panel with what students fill
+    menu. **Stage 3 · Final Details** opens a panel with what students fill
     in, an editable stage description and how many students submitted.
     Deleting a document that students already submitted removes it from the
     list but keeps their submissions (retired).
@@ -373,8 +377,8 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
 | `advisers` | OJT adviser directory |
 | `hte_companies` | HTE Directory listings (reference only) |
 | `attendance_records` / `attendance_corrections` | Retired clock in/out data (kept, no longer used) |
-| `ojt_requirement_phases` | The 4 stages (`kind`: `documents`, or `final_details` for Stage 4) |
-| `ojt_requirement_templates` | Stage documents: template, issuing office, photocopies, `upload_required` (false = download only), `retired_at` (retired documents are hidden but kept) |
+| `ojt_requirement_phases` | The 3 stages (`kind`: `documents`, or `final_details` for Stage 3) |
+| `ojt_requirement_templates` | Stage documents: template, issuing office, photocopies, `upload_required` (false = download only), `optional` (true = never holds up the stage), `retired_at` (retired documents are hidden but kept) |
 | `student_requirement_submissions` | One row per student per stage document, incl. `remarks` |
 | `custom_requirements` / `custom_requirement_targets` | Additional Requirements (instructor, for chosen sections) and **Scheduled Requirements** (admin, `audience = all_students` of an `academic_year`, with `period`, `due_at`, `reminder_sent_at`) |
 | `student_custom_requirement_submissions` | Uploads for those, incl. `is_late` |
@@ -414,7 +418,7 @@ logged-in instructor's own students, and `/api/admin/*` to admins.
 | POST | `/api/teacher/students/password-resets/:id/reset` / `.../dismiss` | Instructor: reset (returns a one-time temporary password) or dismiss |
 | GET | `/api/attendance/progress` | Student: credited/pending hours, weeks, pace badge (old path kept; numbers come from approved weeks) |
 | GET | `/api/hte-companies` | HTE Directory listing |
-| GET | `/api/requirements` | The 4 stages with documents, status and Stage 4 completion |
+| GET | `/api/requirements` | The 3 stages with documents, status and Stage 3 completion |
 | POST | `/api/requirements/:templateId/submit` | Upload a stage document (refused for download-only or retired ones) |
 | GET | `/api/custom-requirements` | Student: Scheduled and Additional Requirements (period, due date and time, late) |
 | POST | `/api/custom-requirements/:id/submit` | Student: upload one (marked late after the due time) |
@@ -436,7 +440,7 @@ logged-in instructor's own students, and `/api/admin/*` to admins.
 | PATCH | `/api/admin/classes/:id/instructor` | Admin: assign/unassign a section's instructor |
 | PATCH | `/api/profile/company/supervisor` | Student: update supervisor after the one-time company entry |
 | GET | `/api/hte-companies/suggest?q=` | Student: company name suggestions |
-| GET/POST | `/api/admin/requirements` | Admin: stages with documents (+ Stage 4 progress) / add a document `{ phaseId, name, description, issuedBy, copiesRequired, uploadRequired }` |
+| GET/POST | `/api/admin/requirements` | Admin: stages with documents (+ Stage 3 progress) / add a document `{ phaseId, name, description, issuedBy, copiesRequired, uploadRequired, optional }` |
 | PATCH/DELETE | `/api/admin/requirements/:id` | Admin: edit a document (incl. `uploadRequired`, stage), or delete (retired instead when students already submitted it) |
 | PATCH | `/api/admin/requirements/:id/move` | Admin: `{ direction: up\|down }` within its stage |
 | POST/DELETE | `/api/admin/requirements/:id/template` | Admin: upload/replace or remove the template file |

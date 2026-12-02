@@ -14,7 +14,7 @@ import 'confirm_company_details_screen.dart';
 import 'phase_requirements_screen.dart';
 
 /// OJT Requirements (System Revision 2, Figma): overall progress, the
-/// reminder and the four stages. Stages 1-3 hold documents; Stage 4 (Final
+/// reminder and the three stages. Stages 1-2 hold documents; Stage 3 (Final
 /// Details) is the student's final company and supervisor information.
 class StartupRequirementsScreen extends StatefulWidget {
   final OjtRequirementsService service;

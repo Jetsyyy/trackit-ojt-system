@@ -41,7 +41,7 @@ router.get('/students', async (req, res) => {
     const submissionsResult = await pool.query(
       `SELECT s.student_id, s.status FROM student_requirement_submissions s
        JOIN ojt_requirement_templates t ON t.id = s.requirement_template_id
-       WHERE s.student_id = ANY($1::bigint[]) AND t.retired_at IS NULL AND t.upload_required`,
+       WHERE s.student_id = ANY($1::bigint[]) AND t.retired_at IS NULL AND t.upload_required AND NOT t.optional`,
       [studentIds],
     );
     const byStudent = new Map();

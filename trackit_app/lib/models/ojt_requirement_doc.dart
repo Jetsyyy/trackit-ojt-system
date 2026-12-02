@@ -25,6 +25,10 @@ class OjtRequirementDoc {
   /// 2): there is nothing to upload and they never hold up a stage.
   final bool uploadRequired;
 
+  /// True for documents students may upload but that never hold up a
+  /// stage (e.g. the Application Form in Stage 1).
+  final bool optional;
+
   const OjtRequirementDoc({
     required this.id,
     required this.name,
@@ -40,6 +44,7 @@ class OjtRequirementDoc {
     this.submittedAt,
     this.remarks,
     this.uploadRequired = true,
+    this.optional = false,
   });
 
   factory OjtRequirementDoc.fromJson(Map<String, dynamic> json) {
@@ -65,6 +70,7 @@ class OjtRequirementDoc {
           : null,
       remarks: json['remarks'] as String?,
       uploadRequired: json['uploadRequired'] as bool? ?? true,
+      optional: json['optional'] as bool? ?? false,
     );
   }
 
@@ -89,6 +95,7 @@ class OjtRequirementDoc {
       submittedAt: submittedAt ?? this.submittedAt,
       remarks: remarks,
       uploadRequired: uploadRequired,
+      optional: optional,
     );
   }
 }

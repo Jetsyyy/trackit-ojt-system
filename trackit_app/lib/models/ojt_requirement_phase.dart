@@ -10,7 +10,7 @@ class OjtRequirementPhase {
   final PhaseStatus status;
   final List<OjtRequirementDoc> documents;
 
-  /// 'documents', or 'final_details' for Stage 4: the student's final
+  /// 'documents', or 'final_details' for Stage 3 (Final Details): the student's final
   /// company and supervisor information form (no documents).
   final String kind;
 
@@ -29,6 +29,7 @@ class OjtRequirementPhase {
   bool get isFulfilled => documents.every(
     (d) =>
         !d.uploadRequired ||
+        d.optional ||
         d.status == RequirementDocStatus.submitted ||
         d.status == RequirementDocStatus.approved,
   );

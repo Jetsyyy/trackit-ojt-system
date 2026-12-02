@@ -33,6 +33,8 @@ function toRequirementJson(t) {
     issuedBy: t.issued_by || null,
     // false: students only download it (e.g. MOU / MOA); nothing to upload.
     uploadRequired: t.upload_required !== false,
+    // true: students may upload it, but it never holds up the stage.
+    optional: t.optional === true,
     templateUrl: t.template_url || null,
     templateName: t.template_name || null,
     submissionCount: t.submission_count != null ? Number(t.submission_count) : undefined,
@@ -61,7 +63,7 @@ function removeTemplateFile(url) {
   removeStored(url);
 }
 
-// Stage 4 (Final Details): how many approved students in the active
+// Stage 3 (Final Details): how many approved students in the active
 // academic year have submitted their final company and supervisor details.
 async function finalDetailsProgress() {
   const year = await getCurrentAcademicYear();
@@ -153,16 +155,16 @@ router.post('/', async (req, res) => {
     if (phase.rows[0].kind === 'final_details') {
       return res.status(400).json({
         success: false,
-        message: 'Stage 4 is the final details form and has no documents. Pick another stage.',
+        message: 'The Final Details stage is a form and has no documents. Pick another stage.',
       });
     }
     const inserted = await pool.query(
       `INSERT INTO ojt_requirement_templates
          (phase_id, name, description, issued_by, has_template, sort_order,
-          copies_required, upload_required, updated_at, updated_by)
+          copies_required, upload_required, optional, updated_at, updated_by)
        VALUES ($1, $2, $3, $4, false,
                (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ojt_requirement_templates WHERE phase_id = $1),
-               $5, $7, now(), $6)
+               $5, $7, $8, now(), $6)
        RETURNING *`,
       [
         phaseId,
@@ -172,6 +174,7 @@ router.post('/', async (req, res) => {
         copiesFrom(req.body.copiesRequired) ?? 1,
         req.adminId,
         req.body.uploadRequired !== false,
+        req.body.optional === true,
       ],
     );
     res.status(201).json({ success: true, requirement: toRequirementJson(inserted.rows[0]) });
@@ -223,6 +226,10 @@ router.patch('/:id', async (req, res) => {
       values.push(req.body.uploadRequired !== false);
       fields.push(`upload_required = $${values.length}`);
     }
+    if (req.body.optional !== undefined) {
+      values.push(req.body.optional === true);
+      fields.push(`optional = $${values.length}`);
+    }
     if (req.body.copiesRequired !== undefined) {
       const copies = copiesFrom(req.body.copiesRequired);
       if (copies === null) {
@@ -241,7 +248,7 @@ router.patch('/:id', async (req, res) => {
       if (phase.rows[0].kind === 'final_details') {
         return res.status(400).json({
           success: false,
-          message: 'Stage 4 is the final details form and has no documents. Pick another stage.',
+          message: 'The Final Details stage is a form and has no documents. Pick another stage.',
         });
       }
       const current = await pool.query('SELECT phase_id FROM ojt_requirement_templates WHERE id = $1', [id]);

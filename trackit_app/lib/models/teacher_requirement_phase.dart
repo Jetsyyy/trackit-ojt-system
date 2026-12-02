@@ -12,7 +12,7 @@ class TeacherRequirementPhase {
   final PhaseStatus status;
   final List<TeacherRequirementDocument> documents;
 
-  /// 'final_details' for Stage 4: the student's final company and
+  /// 'final_details' for the Final Details stage (the last one): the student's final company and
   /// supervisor information (no documents). [companyConfirmed] says whether
   /// they've submitted it.
   final String kind;
@@ -31,7 +31,7 @@ class TeacherRequirementPhase {
 
   bool get isFinalDetails => kind == 'final_details';
 
-  /// What Stage 4 shows instead of documents.
+  /// What the Final Details stage shows instead of documents.
   String get finalDetailsNote => companyConfirmed
       ? 'The student submitted their final company, address and supervisor details.'
       : 'Waiting for the student to submit their final company, address and supervisor details.';

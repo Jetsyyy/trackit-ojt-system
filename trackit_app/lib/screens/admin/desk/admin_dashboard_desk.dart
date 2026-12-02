@@ -17,7 +17,7 @@ const _muted = Color(0xFF6B6B6B);
 const _shades = [Color(0xFF6E1423), Color(0xFFC94A5E), Color(0xFFE48A99), Color(0xFFF0BCC4)];
 
 /// Admin Dashboard (TrackIT admin mockup): totals, OJT Student Completion,
-/// HTE Industry Contribution and Student Locations for an academic year.
+/// HTE Industry Contribution and Student Deployment Locations for an academic year.
 /// Wide windows use the mockup's two-column grid; narrower ones stack the
 /// same cards so the charts never get squeezed.
 class AdminDashboardDesk extends StatefulWidget {
@@ -266,7 +266,7 @@ class _AdminDashboardDeskState extends State<AdminDashboardDesk> {
     final total = slices.fold<int>(0, (s, e) => s + e.count);
     return _DonutSection(
       width: width,
-      title: 'Student Locations',
+      title: 'Student Deployment Locations',
       headLabel: 'CITY / REGION',
       centerValue: total,
       centerLabel: 'Students placed',

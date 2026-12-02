@@ -33,7 +33,10 @@ class SessionRoleStore {
     }
     if (role == null) return (role: null, expired: false);
     final remember = await _storage.read(key: _rememberKey);
-    if (remember == '0' && !hasSessionMarker()) {
+    // Admin sessions are never remembered (security, Sir Puhawan): closing
+    // the browser tab logs the admin out, whatever "Remember me" says.
+    final tabOnly = remember == '0' || role == SessionRole.admin;
+    if (tabOnly && !hasSessionMarker()) {
       await clear();
       return (role: null, expired: true);
     }
