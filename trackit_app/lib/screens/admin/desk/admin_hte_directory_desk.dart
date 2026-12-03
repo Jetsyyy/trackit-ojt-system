@@ -8,7 +8,7 @@ import '../../../widgets/common/desk_ui.dart';
 import '../../../widgets/common/document_preview_dialog.dart';
 import '../admin_hte_company_form_screen.dart';
 
-enum _Sort { az, most, least, none }
+enum _Sort { az, most, least, withStudents, none }
 
 /// Admin HTE Directory (TrackIT admin mockups): Partner Companies with
 /// search, Location / Sections / Sort filters and expandable rows showing
@@ -139,6 +139,10 @@ class _AdminHteDirectoryDeskState extends State<AdminHteDirectoryDesk> {
         list.sort((a, b) => _studentsOf(b).length.compareTo(_studentsOf(a).length));
       case _Sort.least:
         list.sort((a, b) => _studentsOf(a).length.compareTo(_studentsOf(b).length));
+      case _Sort.withStudents:
+        // Only companies with at least one student deployed, A-Z.
+        list = list.where((c) => c.students.isNotEmpty).toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       case _Sort.none:
         list = list.where((c) => c.students.isEmpty).toList()
           ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -157,6 +161,7 @@ class _AdminHteDirectoryDeskState extends State<AdminHteDirectoryDesk> {
         _Sort.az => 'Company A-Z',
         _Sort.most => 'Most students',
         _Sort.least => 'Least students',
+        _Sort.withStudents => 'With students',
         _Sort.none => 'No students',
       };
 
@@ -468,7 +473,7 @@ class _AdminHteDirectoryDeskState extends State<AdminHteDirectoryDesk> {
                     ),
                   ),
                   for (final s in _Sort.values) ...[
-                    if (s == _Sort.none) const Divider(height: 10),
+                    if (s == _Sort.withStudents) const Divider(height: 10),
                     Material(
                       color: _sort == s ? const Color(0xFFFBEFF0) : Colors.transparent,
                       borderRadius: BorderRadius.circular(6),

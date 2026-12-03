@@ -362,7 +362,8 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
     student's status with filters. Changing the due date notifies students
     and re-arms the day-before reminder.
 - **HTE Directory**: companies with the students placed there, filters
-  (location, sections, sort), search, **Merge Duplicates** (finds
+  (location, sections, sort: A-Z, most or least students, **with students**
+  only, or no students), search, **Merge Duplicates** (finds
   look-alike company names; moves students, weekly reports, supervisors and
   contacts into the kept record) and **Preview Report** (one sorted table
   per location, with the selected locations and document type): the report
