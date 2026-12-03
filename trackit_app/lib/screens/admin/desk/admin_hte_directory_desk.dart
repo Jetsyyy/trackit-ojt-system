@@ -5,6 +5,7 @@ import '../../../services/api_client.dart';
 import '../../../utils/file_download.dart';
 import '../../../widgets/admin/hte_merge_dialog.dart';
 import '../../../widgets/common/desk_ui.dart';
+import '../../../widgets/common/document_preview_dialog.dart';
 import '../admin_hte_company_form_screen.dart';
 
 enum _Sort { az, most, least, none }
@@ -161,14 +162,46 @@ class _AdminHteDirectoryDeskState extends State<AdminHteDirectoryDesk> {
 
   // ------------------------------------------------------------ actions
 
-  Future<void> _generate(String format) async {
-    setState(() => _generating = true);
-    try {
-      final file = await _service.downloadReport(
+  Future<RawFileResponse> _fetchReport(String format) => _service.downloadReport(
         format: format,
         location: _locations.isEmpty ? null : _locations.join(','),
         type: _withStudents ? 'students' : 'info',
       );
+
+  /// Preview Report: the report (as a PDF, with the selected filters) opens
+  /// in the Preview window, where it can be downloaded as PDF or Excel, or
+  /// printed.
+  Future<void> _preview() async {
+    setState(() => _generating = true);
+    try {
+      final pdf = await _fetchReport('pdf');
+      if (!mounted) return;
+      setState(() => _generating = false);
+      final name = pdf.filename ?? 'HTE-Report.pdf';
+      await showGeneratedPreview(
+        context,
+        fileName: name,
+        title: 'Report preview · ${_withStudents ? 'HTE with Students Info' : 'HTE Information'}',
+        downloadLabel: 'Download PDF',
+        load: () async => pdf.bytes,
+        extraActions: [
+          PreviewAction(label: 'Download Excel', icon: Icons.table_chart_outlined, onPressed: () => _generate('xlsx')),
+        ],
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e is ApiException ? e.message : 'Could not generate the report.')),
+      );
+    } finally {
+      if (mounted) setState(() => _generating = false);
+    }
+  }
+
+  Future<void> _generate(String format) async {
+    setState(() => _generating = true);
+    try {
+      final file = await _fetchReport(format);
       final saved = downloadBytes(filename: file.filename ?? 'HTE-Report.$format', bytes: file.bytes);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -889,27 +922,25 @@ class _AdminHteDirectoryDeskState extends State<AdminHteDirectoryDesk> {
           const SizedBox(height: 8),
           docType(true, 'HTE with Students Info', 'Adds deployed students, sections, supervisors, and contacts'),
           const SizedBox(height: 14),
-          PopupMenuButton<String>(
-            enabled: !_generating,
-            tooltip: 'Generate report',
-            position: PopupMenuPosition.under,
-            onSelected: _generate,
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'pdf', child: Text('PDF')),
-              PopupMenuItem(value: 'xlsx', child: Text('Excel (.xlsx)')),
-            ],
-            child: Container(
-              height: 42,
-              decoration: BoxDecoration(color: DeskColors.maroon, borderRadius: BorderRadius.circular(8)),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _generating
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.download, color: Colors.white, size: 18),
-                  const SizedBox(width: 8),
-                  const Text('Generate Report', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                ],
+          // Preview first; download (PDF or Excel) or print from the preview.
+          Material(
+            color: DeskColors.maroon,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: _generating ? null : _preview,
+              child: SizedBox(
+                height: 42,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _generating
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.visibility_outlined, color: Colors.white, size: 18),
+                    const SizedBox(width: 8),
+                    const Text('Preview Report', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                  ],
+                ),
               ),
             ),
           ),

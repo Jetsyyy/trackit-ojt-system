@@ -364,8 +364,10 @@ are a bottom bar; on a laptop or desktop (900 px wide or more) they become a
 - **HTE Directory**: companies with the students placed there, filters
   (location, sections, sort), search, **Merge Duplicates** (finds
   look-alike company names; moves students, weekly reports, supervisors and
-  contacts into the kept record) and **Generate Report** (Excel or PDF; one
-  sorted table per location).
+  contacts into the kept record) and **Preview Report** (one sorted table
+  per location, with the selected locations and document type): the report
+  opens in a Preview window first, then **Download PDF**, **Download
+  Excel** or **Print**.
 - **Announcements**, **Profile** and **Archive** (archive the active
   academic year after confirming with the admin's email and password; saves
   a snapshot of the HTE Directory and makes the next year active).

@@ -40,15 +40,68 @@ Future<void> showDocumentPreview(
       : Uri.parse(resolved).pathSegments.lastOrNull ?? 'document';
   await showDialog<void>(
     context: context,
-    builder: (_) => _DocumentPreviewDialog(url: resolved, fileName: name),
+    builder: (_) => _DocumentPreviewDialog(
+      url: resolved,
+      fileName: name,
+      load: () async {
+        final response = await http.get(Uri.parse(resolved));
+        if (response.statusCode != 200) throw Exception('HTTP ${response.statusCode}');
+        return response.bodyBytes;
+      },
+    ),
+  );
+}
+
+/// An extra button in the Preview window's action bar (e.g. "Excel").
+class PreviewAction {
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const PreviewAction({required this.label, required this.icon, required this.onPressed});
+}
+
+/// Previews a file the app builds on request, e.g. the HTE Directory
+/// report: [load] fetches it (a PDF or an image), [fileName] names the
+/// download. [title] replaces "Preview" above the name, [downloadLabel] the
+/// Download button's text, and [extraActions] sit before Print.
+Future<void> showGeneratedPreview(
+  BuildContext context, {
+  required String fileName,
+  required Future<List<int>> Function() load,
+  String title = 'Preview',
+  String downloadLabel = 'Download',
+  List<PreviewAction> extraActions = const [],
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => _DocumentPreviewDialog(
+      fileName: fileName,
+      load: () async => Uint8List.fromList(await load()),
+      title: title,
+      downloadLabel: downloadLabel,
+      extraActions: extraActions,
+    ),
   );
 }
 
 class _DocumentPreviewDialog extends StatefulWidget {
-  final String url;
+  /// The stored file, when there is one ("Open in new tab" if loading fails).
+  final String? url;
   final String fileName;
+  final Future<Uint8List> Function() load;
+  final String title;
+  final String downloadLabel;
+  final List<PreviewAction> extraActions;
 
-  const _DocumentPreviewDialog({required this.url, required this.fileName});
+  const _DocumentPreviewDialog({
+    this.url,
+    required this.fileName,
+    required this.load,
+    this.title = 'Preview',
+    this.downloadLabel = 'Download',
+    this.extraActions = const [],
+  });
 
   @override
   State<_DocumentPreviewDialog> createState() => _DocumentPreviewDialogState();
@@ -62,9 +115,9 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
 
   late final AttachmentKind _kind = _kindOf(widget.fileName, widget.url);
 
-  static AttachmentKind _kindOf(String fileName, String url) {
+  static AttachmentKind _kindOf(String fileName, String? url) {
     final byName = attachmentKindOf(fileName);
-    if (byName != AttachmentKind.other) return byName;
+    if (byName != AttachmentKind.other || url == null) return byName;
     return attachmentKindOf(Uri.parse(url).path);
   }
 
@@ -91,9 +144,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
 
   Future<void> _load() async {
     try {
-      final response = await http.get(Uri.parse(widget.url));
-      if (response.statusCode != 200) throw Exception('HTTP ${response.statusCode}');
-      final bytes = response.bodyBytes;
+      final bytes = await widget.load();
       String? blobUrl;
       Widget? pdfView;
       if (_previewable) {
@@ -109,8 +160,10 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
         _blobUrl = blobUrl;
         _pdfView = pdfView;
       });
-    } catch (_) {
-      if (mounted) setState(() => _error = 'The preview could not be loaded.');
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e is ApiException ? e.message : 'The preview could not be loaded.');
+      }
     }
   }
 
@@ -128,8 +181,8 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
     final bytes = _bytes;
     if (bytes != null) {
       downloadBytes(filename: widget.fileName, bytes: bytes);
-    } else {
-      openAttachment(widget.url);
+    } else if (widget.url != null) {
+      openAttachment(widget.url!);
     }
   }
 
@@ -167,7 +220,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('Preview', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                        Text(widget.title, style: const TextStyle(color: Colors.white70, fontSize: 11)),
                         Text(
                           widget.fileName,
                           overflow: TextOverflow.ellipsis,
@@ -193,12 +246,16 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                         ? _Notice(
                             icon: Icons.error_outline,
                             title: _error!,
-                            message: 'You can still open the file in a new tab.',
-                            action: TextButton.icon(
-                              onPressed: () => openAttachment(widget.url),
-                              icon: const Icon(Icons.open_in_new, size: 18),
-                              label: const Text('Open in new tab'),
-                            ),
+                            message: widget.url != null
+                                ? 'You can still open the file in a new tab.'
+                                : 'Close this window and try again.',
+                            action: widget.url == null
+                                ? null
+                                : TextButton.icon(
+                                    onPressed: () => openAttachment(widget.url!),
+                                    icon: const Icon(Icons.open_in_new, size: 18),
+                                    label: const Text('Open in new tab'),
+                                  ),
                           )
                         : !_previewable
                             ? const _Notice(
@@ -233,9 +290,16 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                   OutlinedButton.icon(
                     onPressed: loading ? null : _download,
                     icon: const Icon(Icons.download, size: 18),
-                    label: const Text('Download'),
+                    label: Text(widget.downloadLabel),
                     style: OutlinedButton.styleFrom(foregroundColor: _maroon),
                   ),
+                  for (final a in widget.extraActions)
+                    OutlinedButton.icon(
+                      onPressed: loading ? null : a.onPressed,
+                      icon: Icon(a.icon, size: 18),
+                      label: Text(a.label),
+                      style: OutlinedButton.styleFrom(foregroundColor: _maroon),
+                    ),
                   if (_previewable)
                     ElevatedButton.icon(
                       onPressed: _blobUrl == null ? null : _print,
